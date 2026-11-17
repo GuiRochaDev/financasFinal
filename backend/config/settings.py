@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os  # permite ler as variáveis de ambiente (os.environ)
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -20,12 +21,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-83khx_e7lmm8)=&rs7u7bg$vf^80f=x!9#umns2m)zv)w24*qx'
+SECRET_KEY = os.environ['DJANGO_SECRET_KEY']  # obrigatória: vem do .env; se faltar, o Django nem sobe (KeyError), de propósito
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DJANGO_DEBUG', 'False') == 'True'  # a variável chega como texto: comparamos com 'True' para virar booleano; sem ela, o padrão é False (mais seguro)
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost').split(',')  # "localhost,127.0.0.1" vira a lista ['localhost', '127.0.0.1']
 
 
 # Application definition
@@ -76,10 +77,14 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+DATABASES = {  # configuração dos bancos de dados do projeto
+    'default': {  # o banco principal
+        'ENGINE': 'django.db.backends.postgresql',  # o motor do banco: trocamos sqlite3 por postgresql (é a única linha que diz "qual banco")
+        'NAME': os.environ['POSTGRES_DB'],  # nome do banco (obrigatória, vem do .env)
+        'USER': os.environ['POSTGRES_USER'],  # usuário do banco (obrigatória)
+        'PASSWORD': os.environ['POSTGRES_PASSWORD'],  # senha do banco (obrigatória); nunca escrita no código
+        'HOST': os.environ.get('POSTGRES_HOST', 'db'),  # endereço do servidor: "db" é o nome do serviço no docker-compose (rede interna)
+        'PORT': os.environ.get('POSTGRES_PORT', '5432'),  # porta do PostgreSQL (5432 é a padrão)
     }
 }
 
